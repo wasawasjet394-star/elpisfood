@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F5C45">
+<title>Elpisfood</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F7F4;color:#17201C;font:16px/1.4 system-ui,sans-serif}
+header{background:#0F5C45;color:#fff;padding:16px}
+header b{font-size:24px}
+nav{display:flex;background:#fff;border-bottom:1px solid #DCE2DE;position:sticky;top:0}
+nav button{flex:1;border:0;border-radius:0;background:#fff;color:#4A554F}
+nav button.on{color:#0F5C45;border-bottom:3px solid #0F5C45}
+main{max-width:560px;margin:auto;padding:16px 16px 60px}
+button,input,select{font:inherit;min-height:46px;border-radius:12px}
+button{background:#0F5C45;color:#fff;border:0;padding:0 16px;font-weight:700}
+button.alt{background:#fff;color:#0F5C45;border:2px solid #0F5C45}
+input,select{width:100%;border:1px solid #6B7770;padding:0 12px;margin:4px 0 10px;background:#fff}
+.card{background:#fff;border:1px solid #DCE2DE;border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card button{margin-top:6px}
+.muted{color:#4A554F;font-size:14px}
+a{color:#0F5C45}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;background:#17201C;color:#fff;padding:12px;border-radius:12px;display:none}
+</style>
+</head>
+<body>
+<header><b>Elpisfood</b><div>Delivery around Lopez, Quezon</div></header>
+<nav id="nav"></nav>
+<main id="app">Loading...</main>
+<div id="msg" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const app = document.getElementById('app');
+let db, tab = 'order', shop = null, cart = {}, timer, turn = 0;
+const STATUS = {new:'Waiting for shop', accepted:'Preparing', ready:'Ready for pickup', picked_up:'On the way', delivered:'Delivered', cancelled:'Declined'};
+
+function h(tag, props, ...kids) {
+  const el = Object.assign(document.createElement(tag), props || {});
+  el.append(...kids.flat(Infinity).filter(k => k !== null && k !== false && k !== undefined));
+  return el;
+}
+function say(text) {
+  const m = document.getElementById('msg');
+  m.textContent = text; m.style.display = 'block';
+  clearTimeout(m.t); m.t = setTimeout(() => m.style.display = 'none', 4000);
+}
+async function q(request) {
+  const { data, error } = await request;
+  if (error) { say(error.message); throw error; }
+  return data;
+}
+function btn(label, action, cls) {
+  const b = h('button', { className: cls || '', type: 'button' }, label);
+  b.onclick = async () => { b.disabled = true; try { await action(); } catch (e) { console.error(e); } b.disabled = false; };
+  return b;
+}
+function field(label, props) {
+  const input = h('input', props);
+  return [h('label', null, label, input), input];
+}
+const me = async () => (await db.auth.getSession()).data.session?.user;
+const peso = n => '₱' + Number(n).toFixed(2);
+
+function show() {
+  clearInterval(timer); turn++;
+  document.getElementById('nav').replaceChildren(...[['order','Order'],['mine','My orders'],['shop','Shop'],['rider','Rider']]
+    .map(([id, label]) => h('button', { className: tab === id ? 'on' : '', onclick: () => { tab = id; shop = null; show(); } }, label)));
+  app.replaceChildren('Loading...');
+  ({ order: orderPage, mine: minePage, shop: shopPage, rider: riderPage })[tab](turn)
+    .catch(e => { console.error(e); app.replaceChildren('Something went wrong. Check your internet, then tap the tab again.'); });
+}
+
+async function orderPage(t) {
+  if (shop) return menuPage(t);
+  const shops = await q(db.from('shops').select('*').order('free_delivery', { ascending: false }).order('name'));
+  if (t !== turn) return;
+  app.replaceChildren(...shops.map(s => h('div', { className: 'card' },
+    h('b', null, s.name), h('div', { className: 'muted' }, s.category + (s.free_delivery ? ' · FREE DELIVERY' : '')),
+    s.is_open ? btn('See menu', () => { shop = s; cart = {}; show(); }) : h('div', { className: 'muted' }, 'Closed now'))));
+  if (!shops.length) app.replaceChildren('No shops yet. Check back soon.');
+}
+
+async function menuPage(t) {
+  const items = await q(db.from('menu_items').select('*').eq('shop_id', shop.id).eq('available', true).order('name'));
+  if (t !== turn) return;
+  const total = h('b');
+  const [nl, name] = field('Your name', {});
+  const [pl, phone] = field('Mobile number', { type: 'tel' });
+  const [al, address] = field('Barangay and landmark', {});
+  const vehicle = h('select', null, h('option', { value: 'tricycle' }, 'Tricycle'), h('option', { value: 'habal-habal' }, 'Habal-habal'));
+  const update = () => {
+    const sum = items.reduce((a, i) => a + (cart[i.id] || 0) * i.price, 0);
+    const fee = shop.free_delivery ? 0 : vehicle.value === 'tricycle' ? 50 : 40;
+    total.textContent = `Delivery ${peso(fee)} · Total ${peso(sum + fee)}`;
+  };
+  vehicle.onchange = update;
+  const rows = items.map(i => {
+    const count = h('b', null, String(cart[i.id] || 0));
+    const change = d => () => { cart[i.id] = Math.min(20, Math.max(0, (cart[i.id] || 0) + d)); count.textContent = cart[i.id]; update(); };
+    return h('div', { className: 'card row' }, h('div', null, h('b', null, i.name), h('div', { className: 'muted' }, peso(i.price))),
+      h('div', { className: 'row' }, btn('−', change(-1), 'alt'), count, btn('+', change(1))));
+  });
+  const order = btn('Place order (cash on delivery)', async () => {
+    const list = Object.entries(cart).filter(([, n]) => n > 0).map(([id, n]) => ({ id: Number(id), qty: n }));
+    if (!list.length) return say('Add an item first.');
+    if (!name.value.trim() || !phone.value.trim() || !address.value.trim()) return say('Fill in your name, number and address.');
+    if (!await me()) await q(db.auth.signInAnonymously());
+    await q(db.rpc('place_order', { p_shop: shop.id, p_name: name.value.trim(), p_phone: phone.value.trim(), p_address: address.value.trim(), p_vehicle: vehicle.value, p_items: list }));
+    cart = {}; shop = null; tab = 'mine'; show(); say('Order sent!');
+  });
+  app.replaceChildren(btn('Back to shops', () => { shop = null; show(); }, 'alt'), h('h2', null, shop.name),
+    ...rows, h('div', { className: 'card' }, nl, pl, al, h('label', null, 'Rider', vehicle), total, h('br'), order));
+  update();
+}
+
+function orderCard(o, ...actions) {
+  return h('div', { className: 'card' },
+    h('b', null, `#${o.id} · ${STATUS[o.status]}`),
+    h('div', { className: 'muted' }, `${o.shops?.name || ''} · ${new Date(o.created_at).toLocaleString()}`),
+    (o.order_items || []).map(i => h('div', null, `${i.qty} × ${i.name}`)),
+    h('div', null, `${o.customer_name} · `, h('a', { href: 'tel:' + o.phone }, o.phone)),
+    h('div', null, o.address),
+    h('div', null, `${o.vehicle} · Total ${peso(o.total)} (delivery ${peso(o.delivery_fee)})`),
+    actions);
+}
+const orders = () => db.from('orders').select('*, order_items(*), shops(name)').order('id', { ascending: false }).limit(50);
+
+function live(t, box, load) {
+  let busy = false;
+  const run = async () => {
+    if (busy) return; busy = true;
+    try { const cards = await load(); if (t === turn) box.replaceChildren(...(cards.length ? cards : ['No orders yet.'])); }
+    catch (e) { console.error(e); }
+    busy = false;
+  };
+  timer = setInterval(run, 10000);
+  run();
+  return run;
+}
+
+async function minePage(t) {
+  const user = await me();
+  if (t !== turn) return;
+  if (!user) return app.replaceChildren('You have no orders yet.');
+  const box = h('div', null, 'Loading...');
+  app.replaceChildren(box);
+  live(t, box, async () => (await q(orders().eq('customer_id', user.id))).map(o => orderCard(o)));
+}
+
+function loginForm(kind) {
+  const [el, email] = field('Email', { type: 'email' });
+  const [pl, pass] = field('Password', { type: 'password' });
+  app.replaceChildren(h('div', { className: 'card' }, h('h2', null, kind + ' sign in'), el, pl,
+    btn('Sign in', async () => { await q(db.auth.signInWithPassword({ email: email.value.trim(), password: pass.value })); show(); })));
+}
+const signOut = () => btn('Sign out', async () => { await db.auth.signOut(); show(); }, 'alt');
+
+async function shopPage(t) {
+  const user = await me();
+  if (t !== turn) return;
+  if (!user || user.is_anonymous) return loginForm('Shop');
+  const mine = await q(db.from('shops').select('*').eq('owner_id', user.id).limit(1));
+  if (t !== turn) return;
+  const s = mine[0];
+  if (!s) return app.replaceChildren('This account has no shop yet. Ask the Elpisfood admin.', h('br'), signOut());
+  const toggle = (col, on, off) => btn(s[col] ? on : off, async () => { await q(db.from('shops').update({ [col]: !s[col] }).eq('id', s.id)); show(); }, 'alt');
+  const box = h('div', null, 'Loading...');
+  const items = await q(db.from('menu_items').select('*').eq('shop_id', s.id).order('name'));
+  if (t !== turn) return;
+  const [nl, name] = field('New item name', {});
+  const [pl, price] = field('Price', { type: 'number', min: 0, inputMode: 'decimal' });
+  app.replaceChildren(h('h2', null, s.name),
+    h('div', { className: 'row' }, toggle('is_open', 'Open (tap to close)', 'Closed (tap to open)'), toggle('free_delivery', 'Free delivery ON', 'Free delivery OFF')),
+    h('p', { className: 'muted' }, 'With free delivery on, your shop pays the rider.'),
+    h('h3', null, 'Orders'), box, h('h3', null, 'Menu'),
+    ...items.map(i => h('div', { className: 'card row' }, `${i.name} · ${peso(i.price)}`,
+      btn(i.available ? 'Available' : 'Sold out', async () => { await q(db.from('menu_items').update({ available: !i.available }).eq('id', i.id)); show(); }, 'alt'))),
+    h('div', { className: 'card' }, nl, pl, btn('Add item', async () => {
+      if (!name.value.trim() || price.value === '') return say('Enter a name and price.');
+      await q(db.from('menu_items').insert({ shop_id: s.id, name: name.value.trim(), price: Number(price.value) })); show();
+    })), signOut());
+  const set = (o, status, label, cls) => btn(label, async () => { await q(db.rpc('set_status', { p_order: o.id, p_status: status })); await refresh(); }, cls);
+  const refresh = live(t, box, async () => (await q(orders().eq('shop_id', s.id))).map(o => orderCard(o,
+    o.status === 'new' && [set(o, 'accepted', 'Accept'), ' ', set(o, 'cancelled', 'Decline', 'alt')],
+    o.status === 'accepted' && set(o, 'ready', 'Food is ready'))));
+}
+
+async function riderPage(t) {
+  const user = await me();
+  if (t !== turn) return;
+  if (!user || user.is_anonymous) return loginForm('Rider');
+  const rider = (await q(db.from('riders').select('*').eq('user_id', user.id)))[0];
+  if (t !== turn) return;
+  if (!rider) return app.replaceChildren('This account is not a rider yet. Ask the Elpisfood admin.', h('br'), signOut());
+  const box = h('div', null, 'Loading...');
+  app.replaceChildren(h('h2', null, `${rider.name} (${rider.vehicle})`), box, signOut());
+  const call = (fn, args, label) => btn(label, async () => { await q(db.rpc(fn, args)); await refresh(); });
+  const refresh = live(t, box, async () => (await q(orders()
+    .or(`rider_id.eq.${user.id},and(rider_id.is.null,status.in.(accepted,ready),vehicle.eq.${rider.vehicle})`)))
+    .map(o => orderCard(o,
+      !o.rider_id && call('claim_order', { p_order: o.id }, 'Take this delivery'),
+      o.rider_id && o.status === 'ready' && call('set_status', { p_order: o.id, p_status: 'picked_up' }, 'Picked up'),
+      o.status === 'picked_up' && call('set_status', { p_order: o.id, p_status: 'delivered' }, 'Delivered'))));
+}
+
+if (window.supabase) {
+  db = window.supabase.createClient('https://pthdbdfdoiimxlkogflw.supabase.co', 'sb_publishable_yEro5fiF5Ps8ymkPmns3YQ_vOCtRkAp');
+  show();
+} else {
+  app.textContent = 'Could not load. Check your internet and refresh.';
+}
+</script>
+</body>
+</html>
