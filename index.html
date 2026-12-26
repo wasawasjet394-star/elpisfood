@@ -97,7 +97,7 @@ async function menuPage(t) {
   const vehicle = h('select', null, h('option', { value: 'tricycle' }, 'Tricycle'), h('option', { value: 'habal-habal' }, 'Habal-habal'));
   const update = () => {
     const sum = items.reduce((a, i) => a + (cart[i.id] || 0) * i.price, 0);
-        const qty = items.reduce((a, i) => a + (cart[i.id] || 0), 0);
+    const qty = items.reduce((a, i) => a + (cart[i.id] || 0), 0);
     const fee = shop.free_delivery || !qty || !brgy.value ? 0 : 30 + 10 * Math.max(0, KM[brgy.value] - 1) + (vehicle.value === 'tricycle' ? 10 : 0) + 0.5 * qty;
     total.textContent = `Delivery ${peso(fee)} · Total ${peso(sum + fee)}`;
   };
@@ -111,7 +111,7 @@ async function menuPage(t) {
   const order = btn('Place order (cash on delivery)', async () => {
     const list = Object.entries(cart).filter(([, n]) => n > 0).map(([id, n]) => ({ id: Number(id), qty: n }));
     if (!list.length) return say('Add an item first.');
-    if (!name.value.trim() || !phone.value.trim() || !address.value.trim()) return say('Fill in your name, number and address.');
+    if (!name.value.trim() || !phone.value.trim() || !address.value.trim()) return say('Fill in your name, number, barangay and landmark.');
     if (!await me()) await q(db.auth.signInAnonymously());
     await q(db.rpc('place_order', { p_shop: shop.id, p_name: name.value.trim(), p_phone: phone.value.trim(), p_address: address.value.trim(), p_vehicle: vehicle.value, p_items: list }));
     cart = {}; shop = null; tab = 'mine'; show(); say('Order sent!');
