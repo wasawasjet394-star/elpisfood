@@ -3,45 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0F5C45">
 <title>Elpisfood</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#F6F7F4;color:#17201C;font:16px/1.4 system-ui,sans-serif}
-header{background:#0F5C45;color:#fff;padding:16px}
-header b{font-size:24px}
-nav{display:flex;background:#fff;border-bottom:1px solid #DCE2DE;position:sticky;top:0}
-nav button{flex:1;border:0;border-radius:0;background:#fff;color:#4A554F}
+header{display:flex;gap:10px;align-items:center;background:#0F5C45;color:#fff;padding:12px 16px}
+header svg{width:44px;height:44px;border:2px solid #fff;border-radius:12px}
+header div{flex:1;font-weight:800;font-size:20px}
+header button{border:1px solid #fff;background:none}
+nav{display:flex;flex-wrap:wrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #DCE2DE}
+nav button{flex:1;border:0;border-radius:0;background:#fff;color:#4A554F;padding:0 8px}
 nav button.on{color:#0F5C45;border-bottom:3px solid #0F5C45}
-main{max-width:560px;margin:auto;padding:16px 16px 60px}
-button,input,select{font:inherit;min-height:46px;border-radius:12px}
-button{background:#0F5C45;color:#fff;border:0;padding:0 16px;font-weight:700}
+main{max-width:560px;margin:auto;padding:16px 16px 90px}
+button,input,select,textarea{font:inherit;min-height:44px;border-radius:12px}
+button{background:#0F5C45;color:#fff;border:0;padding:0 14px;font-weight:700;margin:4px 4px 0 0}
 button.alt{background:#fff;color:#0F5C45;border:2px solid #0F5C45}
-input,select{width:100%;border:1px solid #6B7770;padding:0 12px;margin:4px 0 10px;background:#fff}
+input,select,textarea{width:100%;border:1px solid #6B7770;padding:8px 12px;margin:4px 0 10px;background:#fff}
+input[type=checkbox]{width:auto;min-height:0;margin-right:8px}
 .card{background:#fff;border:1px solid #DCE2DE;border-radius:16px;padding:14px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.card button{margin-top:6px}
 .muted{color:#4A554F;font-size:14px}
+.tile{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;color:#17201C;border:1px solid #DCE2DE;padding:14px;margin-bottom:12px}
+.tile svg{width:64px;height:64px}
+.photo{width:100%;height:160px;object-fit:cover;border-radius:12px}
 a{color:#0F5C45}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#17201C;color:#fff;padding:12px;border-radius:12px;display:none}
 </style>
 </head>
 <body>
-<header><b>Elpisfood</b><div>Delivery around Lopez, Quezon</div></header>
-<nav id="nav"></nav>
-<main id="app">Loading...</main>
+<header></header>
+<nav></nav>
+<main>Loading...</main>
 <div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const app = document.getElementById('app');
-let db, tab = 'order', shop = null, cart = {}, timer, turn = 0;
-const STATUS = {new:'Waiting for shop', accepted:'Preparing', ready:'Ready for pickup', picked_up:'On the way', delivered:'Delivered', cancelled:'Declined'};
+const head = document.querySelector('header'), nav = document.querySelector('nav'), main = document.querySelector('main');
+const Y = '#F2B21B', G = '#0F5C45';
+const LOGO = {
+  customer: `<circle cx="200" cy="200" r="190" fill="${G}"/><g transform="translate(200 225)">${[-60,-30,0,30,60].map(a => `<rect x="-7" y="-150" width="14" height="40" rx="7" fill="${Y}" transform="rotate(${a})"/>`).join('')}<path d="M-80 0A80 80 0 0 1 80 0Z" fill="${Y}"/><path d="M-125 15H125C118 80 70 120 0 120S-118 80-125 15Z" fill="#fff"/></g>`,
+  merchant: `<rect x="10" y="10" width="380" height="380" rx="90" fill="${Y}"/><path d="M200 55C128 55 80 108 80 170c0 80 120 180 120 180s120-100 120-180c0-62-48-115-120-115z" fill="${G}"/><path fill="#fff" d="M145 110h12v45h10v-45h12v45h10v-45h12v40c0 30-13 35-20 38v62a8 8 0 0 1-16 0v-62c-7-3-20-8-20-38zM250 108c-25 10-30 52-22 84h12v58a9 9 0 0 0 18 0V115c0-7-4-9-8-7z"/>`,
+  rider: `<circle cx="200" cy="200" r="190" fill="${G}"/><path fill="#fff" d="M165 105h125v40h-75v35h60v40h-60v35h75v40H165z"/><g fill="${Y}"><rect x="80" y="145" width="65" height="18" rx="9"/><rect x="55" y="191" width="90" height="18" rx="9"/><rect x="90" y="237" width="55" height="18" rx="9"/></g>`
+};
+const APPS = { customer: ['Elpisfood', 'Order food'], merchant: ['Merchants', 'Run your shop'], rider: ['Riders', 'Deliver and earn'], admin: ['Admin', 'Control center'] };
+const CATS = ['Fastfood', 'Food and drinks', 'Other local shops'];
+const STATUS = { new: 'Waiting for shop', accepted: 'Preparing', ready: 'Ready for pickup', picked_up: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled' };
+let db, cfg, app = '', tab = '', shop = null, cart = {}, shopId = null, cartShop = null, timer, turn = 0, seen = null, audio;
 
 function h(tag, props, ...kids) {
   const el = Object.assign(document.createElement(tag), props || {});
-  el.append(...kids.flat(Infinity).filter(k => k !== null && k !== false && k !== undefined));
+  el.append(...kids.flat(Infinity).filter(k => k !== null && k !== false && k !== undefined && k !== ''));
   return el;
 }
+const logo = name => { const s = h('span'); s.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="Elpisfood logo">${LOGO[name] || LOGO.customer}</svg>`; return s.firstChild; };
+const card = (...kids) => h('div', { className: 'card' }, ...kids);
+const muted = text => h('div', { className: 'muted' }, text);
+const line = text => h('div', null, text);
+const peso = n => '₱' + Number(n || 0).toFixed(2);
+const when = d => new Date(d).toLocaleString();
+const tel = n => n ? h('a', { href: 'tel:' + n }, n) : '';
 function say(text) {
   const m = document.getElementById('msg');
   m.textContent = text; m.style.display = 'block';
@@ -52,170 +70,306 @@ async function q(request) {
   if (error) { say(error.message); throw error; }
   return data;
 }
+const rpc = (name, args) => q(db.rpc(name, args));
 function btn(label, action, cls) {
-  const b = h('button', { className: cls || '', type: 'button' }, label);
+  const b = h('button', { type: 'button', className: cls || '' }, label);
   b.onclick = async () => { b.disabled = true; try { await action(); } catch (e) { console.error(e); } b.disabled = false; };
   return b;
 }
+const act = (label, name, args, cls) => btn(label, async () => { await rpc(name, args); render(); }, cls);
 function field(label, props) {
-  const input = h('input', props);
+  const input = h(props?.rows ? 'textarea' : 'input', props);
   return [h('label', null, label, input), input];
 }
-const me = async () => (await db.auth.getSession()).data.session?.user;
-const peso = n => '₱' + Number(n).toFixed(2);
-
-function show() {
-  clearInterval(timer); turn++;
-  document.getElementById('nav').replaceChildren(...[['order','Order'],['mine','My orders'],['shop','Shop'],['rider','Rider']]
-    .map(([id, label]) => h('button', { className: tab === id ? 'on' : '', onclick: () => { tab = id; shop = null; show(); } }, label)));
-  app.replaceChildren('Loading...');
-  ({ order: orderPage, mine: minePage, shop: shopPage, rider: riderPage })[tab](turn)
-    .catch(e => { console.error(e); app.replaceChildren('Something went wrong. Check your internet, then tap the tab again.'); });
+function select(label, options, value) {
+  const s = h('select', null, options.map(o => h('option', { value: o }, o)));
+  if (value) s.value = value;
+  return [h('label', null, label, s), s];
 }
-
-async function orderPage(t) {
-  if (shop) return menuPage(t);
-  const shops = await q(db.from('shops').select('*').order('free_delivery', { ascending: false }).order('name'));
-  if (t !== turn) return;
-  app.replaceChildren(...shops.map(s => h('div', { className: 'card' },
-    h('b', null, s.name), h('div', { className: 'muted' }, s.category + (s.free_delivery ? ' · FREE DELIVERY' : '')),
-    s.is_open ? btn('See menu', () => { shop = s; cart = {}; show(); }) : h('div', { className: 'muted' }, 'Closed now'))));
-  if (!shops.length) app.replaceChildren('No shops yet. Check back soon.');
+const areas = (value) => select('Barangay', ['', ...cfg.barangays.map(b => b.name)], value);
+function beep() {
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(); o.frequency.value = 880; o.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + 0.4);
+  } catch (e) { /* sound not supported */ }
 }
-
-async function menuPage(t) {
-  const items = await q(db.from('menu_items').select('*').eq('shop_id', shop.id).eq('available', true).order('name'));
-  if (t !== turn) return;
-  const total = h('b');
-  const [nl, name] = field('Your name', {});
-  const [pl, phone] = field('Mobile number', { type: 'tel' });
-  const KM = {'Burgos':1,'Gomez':1,'Magsaysay':1,'Rizal (Poblacion)':1,'Talolong':1,'Bocboc':1.5,'Danlagan':1.5,'Del Pilar':2,'Peñafrancia':2.5,'Villa Hermosa':3.5,'Canda Ilaya':4,'Pansol':5,'Canda Ibaba':6};
-  const brgy = h('select', { onchange: () => update() }, h('option', { value: '' }, 'Choose barangay'), Object.keys(KM).map(b => h('option', { value: b }, b)));
-  const [ml, mark] = field('Street or landmark', {});
-  const al = h('div', null, h('label', null, 'Barangay', brgy), ml);
-  const address = { get value() { return brgy.value && mark.value.trim() ? brgy.value + ', ' + mark.value.trim() : ''; } };
-  const vehicle = h('select', null, h('option', { value: 'tricycle' }, 'Tricycle'), h('option', { value: 'habal-habal' }, 'Habal-habal'));
-  const update = () => {
-    const sum = items.reduce((a, i) => a + (cart[i.id] || 0) * i.price, 0);
-    const qty = items.reduce((a, i) => a + (cart[i.id] || 0), 0);
-    const fee = shop.free_delivery || !qty || !brgy.value ? 0 : 30 + 10 * Math.max(0, KM[brgy.value] - 1) + (vehicle.value === 'tricycle' ? 10 : 0) + 0.5 * qty;
-    total.textContent = `Delivery ${peso(fee)} · Total ${peso(sum + fee)}`;
-  };
-  vehicle.onchange = update;
-  const rows = items.map(i => {
-    const count = h('b', null, String(cart[i.id] || 0));
-    const change = d => () => { cart[i.id] = Math.min(20, Math.max(0, (cart[i.id] || 0) + d)); count.textContent = cart[i.id]; update(); };
-    return h('div', { className: 'card row' }, h('div', null, h('b', null, i.name), h('div', { className: 'muted' }, peso(i.price))),
-      h('div', { className: 'row' }, btn('−', change(-1), 'alt'), count, btn('+', change(1))));
-  });
-  const order = btn('Place order (cash on delivery)', async () => {
-    const list = Object.entries(cart).filter(([, n]) => n > 0).map(([id, n]) => ({ id: Number(id), qty: n }));
-    if (!list.length) return say('Add an item first.');
-    if (!name.value.trim() || !phone.value.trim() || !address.value.trim()) return say('Fill in your name, number, barangay and landmark.');
-    if (!await me()) await q(db.auth.signInAnonymously());
-    await q(db.rpc('place_order', { p_shop: shop.id, p_name: name.value.trim(), p_phone: phone.value.trim(), p_address: address.value.trim(), p_vehicle: vehicle.value, p_items: list }));
-    cart = {}; shop = null; tab = 'mine'; show(); say('Order sent!');
-  });
-  app.replaceChildren(btn('Back to shops', () => { shop = null; show(); }, 'alt'), h('h2', null, shop.name),
-    ...rows, h('div', { className: 'card' }, nl, pl, al, h('label', null, 'Rider', vehicle), total, h('br'), order));
-  update();
-}
-
-function orderCard(o, ...actions) {
-  return h('div', { className: 'card' },
-    h('b', null, `#${o.id} · ${STATUS[o.status]}`),
-    h('div', { className: 'muted' }, `${o.shops?.name || ''} · ${new Date(o.created_at).toLocaleString()}`),
-    (o.order_items || []).map(i => h('div', null, `${i.qty} × ${i.name}`)),
-    h('div', null, `${o.customer_name} · `, h('a', { href: 'tel:' + o.phone }, o.phone)),
-    h('div', null, o.address),
-    h('div', null, `${o.vehicle} · Total ${peso(o.total)} (delivery ${peso(o.delivery_fee)})`),
-    actions);
-}
-const orders = () => db.from('orders').select('*, order_items(*), shops(name)').order('id', { ascending: false }).limit(50);
-
-function live(t, box, load) {
+// Reload a list every 10 seconds; beep when a new entry needs attention
+function live(load, alerts) {
+  const box = h('div', null, 'Loading...'), t = turn;
   let busy = false;
   const run = async () => {
     if (busy) return; busy = true;
-    try { const cards = await load(); if (t === turn) box.replaceChildren(...(cards.length ? cards : ['No orders yet.'])); }
-    catch (e) { console.error(e); }
+    try {
+      const data = await load();
+      if (t === turn) {
+        if (alerts) { const ids = data.filter(alerts.match).map(o => o.id); if (seen && ids.some(i => !seen.includes(i))) { beep(); say('New order!'); } seen = ids; }
+        box.replaceChildren(...[alerts ? data.map(alerts.draw) : data].flat(Infinity));
+        if (!box.childNodes.length) box.append('Nothing here yet.');
+      }
+    } catch (e) { console.error(e); }
     busy = false;
   };
-  timer = setInterval(run, 10000);
-  run();
-  return run;
+  timer = setInterval(run, 10000); run();
+  return box;
+}
+function orderCard(o, ...actions) {
+  return card(h('b', null, `#${o.id} · ${STATUS[o.status]}`), muted(`${o.shop_name} · ${when(o.created_at)}`),
+    (o.items || []).map(i => line(`${i.qty} × ${i.name} (${peso(i.price)})`)),
+    o.notes && line('Note: ' + o.notes),
+    h('div', null, `${o.customer_name} · `, tel(o.phone)), line('Drop-off: ' + o.address),
+    line(`${o.vehicle} · Food ${peso(o.subtotal)} + delivery ${peso(o.delivery_fee)} = ${peso(o.total)} cash`),
+    actions);
 }
 
-async function minePage(t) {
-  const user = await me();
-  if (t !== turn) return;
-  if (!user) return app.replaceChildren('You have no orders yet.');
-  const box = h('div', null, 'Loading...');
-  app.replaceChildren(box);
-  live(t, box, async () => (await q(orders().eq('customer_id', user.id))).map(o => orderCard(o)));
+function go(name, sub) { app = name; tab = sub || ''; shop = null; location.hash = name; render(); }
+
+async function render() {
+  clearInterval(timer); const t = ++turn; seen = null;
+  main.replaceChildren('Loading...');
+  try {
+    cfg = await rpc('config');
+    const user = (await db.auth.getSession()).data.session?.user;
+    if (t !== turn) return;
+    const me = cfg.me;
+    head.replaceChildren(logo(app), h('div', null, app === 'customer' || !app ? 'Elpisfood' : 'Elpisfood ' + APPS[app][0]),
+      app ? btn('Apps', () => go(''), '') : '');
+    nav.replaceChildren();
+    if (!app) return main.replaceChildren(...Object.keys(APPS).filter(k => k !== 'admin' || me?.is_admin).map(k =>
+      h('button', { className: 'tile', onclick: () => go(k) }, logo(k), h('div', null, h('b', null, APPS[k][0]), muted(APPS[k][1])))),
+      user ? btn('Sign out', signOut, 'alt') : btn('Sign in or register', () => go('customer', 'Account'), 'alt'));
+    const tabs = { customer: ['Restaurants', 'Cart', 'My orders', 'Account'], merchant: ['Orders', 'Menu', 'Sales', 'Profile'],
+      rider: ['Deliveries', 'Earnings'], admin: ['Overview', 'Approvals', 'Users', 'Orders', 'Fees', 'Complaints', 'Archive'] }[app];
+    if (!tabs.includes(tab)) tab = tabs[0];
+    nav.replaceChildren(...tabs.map(n => h('button', { className: n === tab ? 'on' : '', onclick: () => { tab = n; if (n === 'Restaurants') shop = null; render(); } },
+      n === 'Cart' ? `Cart (${Object.values(cart).reduce((a, b) => a + b, 0)})` : n)));
+    const open = app === 'customer' && (tab === 'Restaurants' || tab === 'Cart');
+    if (!open && (!user || user.is_anonymous || !me)) return account(user, me);
+    if (me && (me.suspended || me.archived)) return main.replaceChildren('This account is suspended. Contact Elpisfood.', h('br'), btn('Sign out', signOut, 'alt'));
+    const page = { customer, merchant, rider, admin }[app];
+    await page(t, me);
+  } catch (e) { console.error(e); if (t === turn) main.replaceChildren('Something went wrong. Check your internet and tap again.'); }
+}
+const show = (t, ...kids) => { if (t === turn) main.replaceChildren(...kids.flat(Infinity).filter(Boolean)); };
+async function signOut() { await db.auth.signOut(); cart = {}; shopId = null; go(''); }
+
+function profileForm(me) {
+  const [nl, name] = field('Full name', { value: me?.full_name || '' });
+  const [pl, phone] = field('Mobile number', { type: 'tel', value: me?.phone || '' });
+  const [al, brgy] = areas(me?.barangay);
+  const [ll, mark] = field('Street or landmark', { value: me?.landmark || '' });
+  const agree = h('input', { type: 'checkbox' });
+  const consent = me?.consent_at ? '' : h('label', null, agree, 'I agree that Elpisfood stores my name, contact details, address and orders to deliver food, handle complaints and improve service. I can ask to see or correct them.');
+  return { nodes: [nl, pl, al, ll, consent], save: () => rpc('save_profile', { p_name: name.value, p_phone: phone.value, p_barangay: brgy.value, p_landmark: mark.value, p_consent: !!me?.consent_at || agree.checked }),
+    check: () => name.value.trim() && phone.value.trim() && (me?.consent_at || agree.checked) };
 }
 
-function loginForm(kind) {
+function account(user, me) {
+  const form = profileForm(me);
+  if (user && !user.is_anonymous) return main.replaceChildren(card(h('h2', null, 'Finish your profile'), form.nodes,
+    btn('Save', async () => { await form.save(); render(); }), btn('Sign out', signOut, 'alt')));
   const [el, email] = field('Email', { type: 'email' });
-  const [pl, pass] = field('Password', { type: 'password' });
-  app.replaceChildren(h('div', { className: 'card' }, h('h2', null, kind + ' sign in'), el, pl,
-    btn('Sign in', async () => { await q(db.auth.signInWithPassword({ email: email.value.trim(), password: pass.value })); show(); })));
-}
-const signOut = () => btn('Sign out', async () => { await db.auth.signOut(); show(); }, 'alt');
-
-async function shopPage(t) {
-  const user = await me();
-  if (t !== turn) return;
-  if (!user || user.is_anonymous) return loginForm('Shop');
-  const mine = await q(db.from('shops').select('*').eq('owner_id', user.id).limit(1));
-  if (t !== turn) return;
-  const s = mine[0];
-  if (!s) return app.replaceChildren('This account has no shop yet. Ask the Elpisfood admin.', h('br'), signOut());
-  const toggle = (col, on, off) => btn(s[col] ? on : off, async () => { await q(db.from('shops').update({ [col]: !s[col] }).eq('id', s.id)); show(); }, 'alt');
-  const box = h('div', null, 'Loading...');
-  const items = await q(db.from('menu_items').select('*').eq('shop_id', s.id).order('name'));
-  if (t !== turn) return;
-  const [nl, name] = field('New item name', {});
-  const [pl, price] = field('Price', { type: 'number', min: 0, inputMode: 'decimal' });
-  app.replaceChildren(h('h2', null, s.name),
-    h('div', { className: 'row' }, toggle('is_open', 'Open (tap to close)', 'Closed (tap to open)'), toggle('free_delivery', 'Free delivery ON', 'Free delivery OFF')),
-    h('p', { className: 'muted' }, 'With free delivery on, your shop pays the rider.'),
-    h('h3', null, 'Orders'), box, h('h3', null, 'Menu'),
-    ...items.map(i => h('div', { className: 'card row' }, `${i.name} · ${peso(i.price)}`,
-      btn(i.available ? 'Available' : 'Sold out', async () => { await q(db.from('menu_items').update({ available: !i.available }).eq('id', i.id)); show(); }, 'alt'))),
-    h('div', { className: 'card' }, nl, pl, btn('Add item', async () => {
-      if (!name.value.trim() || price.value === '') return say('Enter a name and price.');
-      await q(db.from('menu_items').insert({ shop_id: s.id, name: name.value.trim(), price: Number(price.value) })); show();
-    })), signOut());
-  const set = (o, status, label, cls) => btn(label, async () => { await q(db.rpc('set_status', { p_order: o.id, p_status: status })); await refresh(); }, cls);
-  const refresh = live(t, box, async () => (await q(orders().eq('shop_id', s.id))).map(o => orderCard(o,
-    o.status === 'new' && [set(o, 'accepted', 'Accept'), ' ', set(o, 'cancelled', 'Decline', 'alt')],
-    o.status === 'accepted' && set(o, 'ready', 'Food is ready'))));
+  const [pl, pass] = field('Password (6 or more characters)', { type: 'password' });
+  const creds = () => ({ email: email.value.trim(), password: pass.value });
+  const [el2, email2] = field('Email', { type: 'email' });
+  const [pl2, pass2] = field('New password', { type: 'password' });
+  main.replaceChildren(card(h('h2', null, 'Sign in'), el, pl, btn('Sign in', async () => { await q(db.auth.signInWithPassword(creds())); render(); })),
+    card(h('h2', null, 'Register'), el2, pl2, form.nodes, btn('Create account', async () => {
+      if (!form.check()) return say('Fill in your name, number and tick the box.');
+      await q(db.auth.signUp({ email: email2.value.trim(), password: pass2.value }));
+      await form.save(); render();
+    })));
 }
 
-async function riderPage(t) {
-  const user = await me();
-  if (t !== turn) return;
-  if (!user || user.is_anonymous) return loginForm('Rider');
-  const rider = (await q(db.from('riders').select('*').eq('user_id', user.id)))[0];
-  if (t !== turn) return;
-  if (!rider) return app.replaceChildren('This account is not a rider yet. Ask the Elpisfood admin.', h('br'), signOut());
-  const box = h('div', null, 'Loading...');
-  app.replaceChildren(h('h2', null, `${rider.name} (${rider.vehicle})`), box, signOut());
-  const call = (fn, args, label) => btn(label, async () => { await q(db.rpc(fn, args)); await refresh(); });
-  const refresh = live(t, box, async () => (await q(orders()
-    .or(`rider_id.eq.${user.id},and(rider_id.is.null,status.in.(accepted,ready),vehicle.eq.${rider.vehicle})`)))
-    .map(o => orderCard(o,
-      !o.rider_id && call('claim_order', { p_order: o.id }, 'Take this delivery'),
-      o.rider_id && o.status === 'ready' && call('set_status', { p_order: o.id, p_status: 'picked_up' }, 'Picked up'),
-      o.status === 'picked_up' && call('set_status', { p_order: o.id, p_status: 'delivered' }, 'Delivered'))));
+async function customer(t, me) {
+  if (tab === 'Restaurants' && !shop) {
+    const shops = await rpc('list_shops');
+    return show(t, shops.length ? shops.map(s => card(h('b', null, s.name), muted([s.category, s.barangay, s.free_delivery && 'FREE DELIVERY'].filter(Boolean).join(' · ')),
+      s.description && line(s.description),
+      s.is_open ? btn('See menu', () => { if (cart.shop !== s.id) cart = {}; Object.defineProperty(cart, 'shop', { value: s.id, configurable: true, writable: true }); shop = cartShop = s; render(); }) : muted('Closed now'))) : 'No restaurants yet.');
+  }
+  if (tab === 'Restaurants') {
+    const menu = await rpc('shop_menu', { p_shop: shop.id });
+    const count = () => nav.children[1].textContent = `Cart (${Object.values(cart).reduce((a, b) => a + b, 0)})`;
+    return show(t, h('h2', null, shop.name), menu.map(i => {
+      const n = h('b', null, ` ${cart[i.id] || 0} `);
+      const add = d => () => { cart[i.id] = Math.min(20, Math.max(0, (cart[i.id] || 0) + d)); if (!cart[i.id]) delete cart[i.id]; n.textContent = ` ${cart[i.id] || 0} `; count(); };
+      return card(i.photo_url && h('img', { className: 'photo', src: i.photo_url, alt: i.name }), h('b', null, i.name), muted(peso(i.price)), btn('−', add(-1), 'alt'), n, btn('+', add(1)));
+    }), btn('Go to cart', () => { tab = 'Cart'; render(); }));
+  }
+  if (tab === 'Cart') {
+    shop = shop || cartShop;
+    if (!shop || !Object.keys(cart).length) return show(t, 'Your cart is empty.', h('br'), btn('See restaurants', () => { tab = 'Restaurants'; shop = null; render(); }));
+    if (!me) return account((await db.auth.getSession()).data.session?.user, me);
+    const items = (await rpc('shop_menu', { p_shop: shop.id })).filter(i => cart[i.id]);
+    const s = cfg.settings;
+    const [al, brgy] = areas(me.barangay);
+    const [ll, mark] = field('Street or landmark', { value: me.landmark });
+    const [vl, vehicle] = select('Rider vehicle', ['tricycle', 'habal-habal']);
+    const [nl, notes] = field('Notes to the shop (optional)', { rows: 2 });
+    const total = h('b');
+    const update = () => {
+      const sum = items.reduce((a, i) => a + cart[i.id] * i.price, 0), qty = items.reduce((a, i) => a + cart[i.id], 0);
+      const b = cfg.barangays.find(x => x.name === brgy.value);
+      const fee = shop.free_delivery || !b ? 0 : Number(s.base_fee) + s.per_km * Math.max(0, b.km - 1) + (vehicle.value === 'tricycle' ? Number(s.tricycle_extra) : 0) + s.per_item * qty;
+      total.textContent = b ? `Food ${peso(sum)} + delivery ${peso(fee)} = ${peso(sum + fee)}` : 'Choose your barangay to see the total.';
+    };
+    brgy.onchange = vehicle.onchange = update; update();
+    return show(t, h('h2', null, 'Checkout: ' + shop.name), card(items.map(i => line(`${cart[i.id]} × ${i.name} · ${peso(cart[i.id] * i.price)}`))),
+      card(muted(`${me.full_name} · ${me.phone}`), al, ll, vl, nl, total, muted('Payment: cash on delivery'),
+        btn('Place order', async () => {
+          await rpc('place_order', { p_shop: shop.id, p_barangay: brgy.value, p_landmark: mark.value, p_vehicle: vehicle.value, p_notes: notes.value,
+            p_items: items.map(i => ({ id: i.id, qty: cart[i.id] })) });
+          cart = {}; shop = null; tab = 'My orders'; render(); say('Order sent!');
+        })));
+  }
+  if (tab === 'My orders') {
+    const steps = ['new', 'accepted', 'ready', 'picked_up', 'delivered'];
+    return show(t, live(async () => {
+      const [orders, complaints] = [await rpc('order_list', { p_kind: 'customer' }), await rpc('my_complaints')];
+      return orders.map(o => orderCard(o,
+        o.status !== 'cancelled' && muted(steps.map((s, i) => (i <= steps.indexOf(o.status) ? '● ' : '○ ') + STATUS[s]).join('  ')),
+        o.rider_name && o.rider_accepted && h('div', null, `Rider: ${o.rider_name} · `, tel(o.rider_phone)),
+        complaints.filter(c => c.order_id === o.id).map(c => muted(`Complaint: ${c.message}${c.reply ? ' · Reply: ' + c.reply : ' (waiting)'}`)),
+        o.status === 'new' && act('Cancel order', 'set_status', { p_order: o.id, p_status: 'cancelled' }, 'alt'),
+        btn('Report a problem', async () => { const m = prompt('What happened?'); if (m) { await rpc('send_complaint', { p_order: o.id, p_message: m }); render(); } }, 'alt')));
+    }));
+  }
+  const form = profileForm(me);
+  show(t, card(h('h2', null, 'My account'), form.nodes, btn('Save', async () => { await form.save(); say('Saved'); }), btn('Sign out', signOut, 'alt')));
+}
+
+async function upload(file) {
+  if (!file) return null;
+  const img = await createImageBitmap(file), k = Math.min(1, 800 / Math.max(img.width, img.height));
+  const c = h('canvas', { width: img.width * k, height: img.height * k });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+  const id = (await db.auth.getSession()).data.session.user.id, path = `${id}/${Date.now()}.jpg`;
+  await q(db.storage.from('food').upload(path, blob, { contentType: 'image/jpeg' }));
+  return db.storage.from('food').getPublicUrl(path).data.publicUrl;
+}
+
+async function merchant(t, me) {
+  const d = await rpc('my_shop', { p_shop: shopId }), s = d.shop;
+  const picker = d.all && d.all.length > 1 && h('select', { onchange: e => { shopId = Number(e.target.value); render(); } },
+    d.all.map(x => h('option', { value: x.id, selected: x.id === s?.id }, x.name)));
+  const shopForm = () => {
+    const [nl, name] = field('Restaurant name', { value: s?.name || '' });
+    const [cl, cat] = select('Category', CATS, s?.category);
+    const [al, brgy] = areas(s?.barangay);
+    const [dl, addr] = field('Street or landmark (pickup)', { value: s?.address || '' });
+    const [pl, phone] = field('Shop mobile number', { type: 'tel', value: s?.phone || me.phone });
+    const [xl, about] = field('Short description', { rows: 2, value: s?.description || '' });
+    const open = h('input', { type: 'checkbox', checked: s ? s.is_open : true }), free = h('input', { type: 'checkbox', checked: !!s?.free_delivery });
+    return card(h('h2', null, s ? 'Restaurant profile' : 'Register your shop'), nl, cl, al, dl, pl, xl,
+      s && [h('label', null, open, 'Open for orders'), h('br'), h('label', null, free, 'Free delivery (your shop pays the rider)'), h('br')],
+      btn(s ? 'Save' : 'Send for approval', async () => {
+        await rpc('save_shop', { p_id: s?.id ?? null, p_name: name.value, p_category: cat.value, p_barangay: brgy.value, p_address: addr.value,
+          p_phone: phone.value, p_description: about.value, p_open: open.checked, p_free: free.checked });
+        say('Saved'); render();
+      }));
+  };
+  if (!s) return show(t, shopForm());
+  const note = s.status !== 'approved' && card(h('b', null, s.status === 'pending' ? 'Waiting for admin approval' : 'Shop suspended'), muted('Customers cannot see this shop yet.'));
+  if (tab === 'Profile') return show(t, picker, note, shopForm());
+  if (tab === 'Sales') return show(t, picker, ['today', 'total'].map(k => card(h('b', null, k === 'today' ? 'Today' : 'All time'),
+    line(`${d[k].orders} completed orders`), line('Food sales: ' + peso(d[k].sales)), line('Elpisfood commission: ' + peso(d[k].commission)))),
+    h('h3', null, 'Completed orders'), live(async () => (await rpc('order_list', { p_kind: 'shop', p_shop: s.id })).filter(o => o.status === 'delivered').map(o => orderCard(o))));
+  if (tab === 'Menu') {
+    const itemCard = i => {
+      const [nl, name] = field(i ? 'Item' : 'New item name', { value: i?.name || '' });
+      const [pl, price] = field('Price', { type: 'number', min: 0, value: i?.price ?? '' });
+      const [fl, file] = field('Photo (optional)', { type: 'file', accept: 'image/*' });
+      const on = h('input', { type: 'checkbox', checked: i ? i.available : true });
+      const save = del => async () => {
+        if (!name.value.trim() || price.value === '') return say('Enter a name and price.');
+        await rpc('save_item', { p_shop: s.id, p_id: i?.id ?? null, p_name: name.value, p_price: Number(price.value), p_available: on.checked, p_photo: await upload(file.files[0]), p_delete: del });
+        render();
+      };
+      return card(i?.photo_url && h('img', { className: 'photo', src: i.photo_url, alt: i.name }), nl, pl, fl,
+        i && h('label', null, on, 'Available'), h('br'), btn(i ? 'Save' : 'Add item', save(false)),
+        i && btn('Delete', async () => { if (confirm('Delete ' + i.name + '?')) await save(true)(); }, 'alt'));
+    };
+    return show(t, picker, itemCard(), d.menu.map(itemCard));
+  }
+  const set = (o, status, label, cls) => act(label, 'set_status', { p_order: o.id, p_status: status }, cls);
+  show(t, picker, note, live(() => rpc('order_list', { p_kind: 'shop', p_shop: s.id }), { match: o => o.status === 'new', draw: o => orderCard(o,
+    o.rider_name && muted('Rider: ' + o.rider_name),
+    o.status === 'new' && [set(o, 'accepted', 'Accept'), set(o, 'cancelled', 'Reject', 'alt')],
+    o.status === 'accepted' && set(o, 'ready', 'Food is ready')) }));
+}
+
+async function rider(t) {
+  const d = await rpc('my_rider'), r = d.rider;
+  if (!r) {
+    const [vl, vehicle] = select('Your vehicle', ['tricycle', 'habal-habal']);
+    return show(t, card(h('h2', null, 'Register as a rider'), muted('Elpisfood will check your ID and vehicle in person before approving you.'), vl,
+      btn('Send for verification', async () => { await rpc('register_rider', { p_vehicle: vehicle.value }); render(); })));
+  }
+  if (r.status !== 'approved') return show(t, card(h('b', null, r.status === 'pending' ? 'Waiting for verification' : 'Rider account suspended')));
+  if (tab === 'Earnings') return show(t, ['today', 'total'].map(k => card(h('b', null, k === 'today' ? 'Today' : 'All time'), line(`${d[k].n} deliveries`), line('Earned: ' + peso(d[k].earned)))),
+    h('h3', null, 'Completed deliveries'), live(async () => (await rpc('order_list', { p_kind: 'rider' })).filter(o => o.status === 'delivered').map(o => orderCard(o, line('You earned ' + peso(o.rider_fee))))));
+  show(t, card(h('b', null, `${r.name} · ${r.vehicle}`), muted(r.online ? 'You are ONLINE. Orders are assigned to you automatically.' : 'You are OFFLINE.'),
+    act(r.online ? 'Go offline' : 'Go online', 'set_online', { p_online: !r.online })),
+    live(async () => { await rpc('my_rider'); return (await rpc('order_list', { p_kind: 'rider' })).filter(o => !['delivered', 'cancelled'].includes(o.status)); },
+      { match: o => !o.rider_accepted, draw: o => orderCard(o, h('div', null, `Pick up: ${o.shop_name}, ${o.pickup} `, tel(o.shop_phone)), line('Delivery fee for you: ' + peso(o.rider_fee)),
+        !o.rider_accepted && [act('Accept delivery', 'rider_answer', { p_order: o.id, p_accept: true }), act('Pass', 'rider_answer', { p_order: o.id, p_accept: false }, 'alt')],
+        o.rider_accepted && o.status === 'ready' && act('Picked up', 'set_status', { p_order: o.id, p_status: 'picked_up' }),
+        o.status === 'picked_up' && act('Delivered and cash collected', 'set_status', { p_order: o.id, p_status: 'delivered' })) }));
+}
+
+async function admin(t, me) {
+  if (!me.is_admin) return show(t, 'Admins only.');
+  if (tab === 'Orders') return show(t, live(async () => (await rpc('order_list', { p_kind: 'admin' })).map(o => orderCard(o,
+    muted(`Rider: ${o.rider_name || 'none yet'} · Commission ${peso(o.commission)}`),
+    !['delivered', 'cancelled'].includes(o.status) && act('Cancel order', 'set_status', { p_order: o.id, p_status: 'cancelled' }, 'alt')))));
+  const d = await rpc('admin_data');
+  const set = (label, kind, id, value, cls) => act(label, 'admin_set', { p_kind: kind, p_id: String(id), p_value: String(value) }, cls);
+  const shopCard = s => card(h('b', null, s.name), muted(`${s.category} · ${s.barangay} ${s.address} · ${s.phone} · ${s.email}`), line('Status: ' + s.status),
+    s.status !== 'approved' && set('Approve', 'shop_status', s.id, 'approved'), s.status !== 'suspended' && set('Suspend', 'shop_status', s.id, 'suspended', 'alt'),
+    btn('Manage shop', () => { shopId = s.id; go('merchant'); }, 'alt'), set(s.archived ? 'Restore' : 'Archive', 'shop_archive', s.id, !s.archived, 'alt'));
+  const riderCard = r => card(h('b', null, `${r.name} · ${r.vehicle}`), muted(`${r.phone} · ${r.email}`), line(`Status: ${r.status}${r.online ? ' · online' : ''}`),
+    r.status !== 'approved' && set('Approve', 'rider_status', r.user_id, 'approved'), r.status !== 'suspended' && set('Suspend', 'rider_status', r.user_id, 'suspended', 'alt'),
+    set(r.archived ? 'Restore' : 'Archive', 'rider_archive', r.user_id, !r.archived, 'alt'));
+  const userCard = u => card(h('b', null, u.full_name + (u.is_admin ? ' (Admin)' : '')), muted(`${u.email} · ${u.phone} · ${u.barangay} ${u.landmark}`), muted('Joined ' + when(u.created_at)),
+    u.id !== me.id && [set(u.suspended ? 'Unsuspend' : 'Suspend', 'user_suspend', u.id, !u.suspended, 'alt'),
+      set(u.is_admin ? 'Remove admin' : 'Make admin', 'user_admin', u.id, !u.is_admin, 'alt'),
+      set(u.archived ? 'Restore' : 'Archive', 'user_archive', u.id, !u.archived, 'alt')]);
+  const money = (title, rows) => card(h('b', null, title), rows.length ? rows.map(x => h('div', null, h('b', null, x.period),
+    muted(`${x.orders} orders · food ${peso(x.sales)} · your commission ${peso(x.commission)} · rider fees ${peso(x.fees)}`))) : muted('No delivered orders yet.'));
+  if (tab === 'Overview') return show(t, card(h('b', null, 'Right now'), line(`Orders today: ${d.live.today}`), line(`Active orders: ${d.live.active}`), line(`Riders online: ${d.live.online}`), btn('Refresh', render, 'alt')),
+    money('Daily revenue', d.daily), money('Monthly revenue', d.monthly),
+    card(h('b', null, 'Orders by barangay'), d.areas.map(a => line(`${a.barangay}: ${a.orders} orders, ${a.customers} customers`))));
+  if (tab === 'Approvals') {
+    const s = d.shops.filter(x => !x.archived), r = d.riders.filter(x => !x.archived);
+    const byWait = list => [...list].sort((a, b) => (a.status !== 'pending') - (b.status !== 'pending'));
+    return show(t, muted('Shops and riders register in their own app, then appear here.'), h('h3', null, 'Restaurants'), byWait(s).map(shopCard), h('h3', null, 'Riders'), byWait(r).map(riderCard));
+  }
+  if (tab === 'Users') return show(t, h('h3', null, 'All accounts'), d.users.filter(u => !u.archived).map(userCard));
+  if (tab === 'Archive') return show(t, muted('Archived records are hidden but kept.'), h('h3', null, 'Customers and admins'), d.users.filter(u => u.archived).map(userCard),
+    h('h3', null, 'Shops'), d.shops.filter(s => s.archived).map(shopCard), h('h3', null, 'Riders'), d.riders.filter(r => r.archived).map(riderCard),
+    h('h3', null, 'Admin activity'), d.log.map(l => muted(`${when(l.created_at)} · ${l.full_name}: ${l.action}`)));
+  if (tab === 'Complaints') return show(t, d.complaints.length ? d.complaints.map(c => card(h('b', null, `Order #${c.order_id} · ${c.status}`), h('div', null, `${c.full_name} · `, tel(c.phone)), line(c.message),
+    c.reply && muted('Reply: ' + c.reply), btn('Reply and resolve', async () => { const m = prompt('Your reply'); if (m) { await rpc('admin_set', { p_kind: 'complaint', p_id: String(c.id), p_value: m }); render(); } }))) : 'No complaints.');
+  const labels = { base_fee: 'Base delivery fee (first 1 km)', per_km: 'Added per km', tricycle_extra: 'Tricycle extra', per_item: 'Added per item', commission_pct: 'Merchant commission %', max_active: 'Max active orders per customer', open_hour: 'Ordering opens (hour, 0-24)', close_hour: 'Ordering closes (hour, 0-24)' };
+  const settings = Object.entries(labels).map(([k, label]) => { const [l, input] = field(label, { type: 'number', value: cfg.settings[k] }); return [l, k, input]; });
+  const [bl, bname] = field('Barangay name', {});
+  const [kl, km] = field('Distance in km', { type: 'number' });
+  show(t, card(h('h3', null, 'Fees and limits'), settings.map(x => x[0]), btn('Save', async () => {
+    for (const [, k, input] of settings) if (input.value !== '' && Number(input.value) !== Number(cfg.settings[k])) await rpc('admin_set', { p_kind: 'setting', p_id: k, p_value: input.value });
+    say('Saved'); render(); })),
+    card(h('h3', null, 'Add or change a barangay'), bl, kl, btn('Save barangay', async () => { if (!bname.value.trim() || !km.value) return say('Enter both.'); await rpc('admin_set', { p_kind: 'barangay', p_id: bname.value.trim(), p_value: km.value }); render(); })),
+    d.barangays.filter(b => b.active).map(b => card(line(`${b.name} · ${b.km} km`), set('Remove', 'barangay_off', b.name, 1, 'alt'))));
 }
 
 if (window.supabase) {
   db = window.supabase.createClient('https://pthdbdfdoiimxlkogflw.supabase.co', 'sb_publishable_yEro5fiF5Ps8ymkPmns3YQ_vOCtRkAp');
-  show();
+  app = APPS[location.hash.slice(1)] ? location.hash.slice(1) : '';
+  addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== app) go(APPS[n] ? n : ''); });
+  render();
 } else {
-  app.textContent = 'Could not load. Check your internet and refresh.';
+  main.textContent = 'Could not load. Check your internet and refresh.';
 }
 </script>
 </body>
