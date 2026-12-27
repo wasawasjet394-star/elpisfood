@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ELPISfood Realtime test</title>
+<style>body{font:16px/1.4 system-ui,sans-serif;margin:16px;max-width:520px}input,button{font:inherit;width:100%;min-height:44px;margin:4px 0 8px;box-sizing:border-box}li{margin:6px 0}.PASS{color:#0F5C45;font-weight:700}.FAIL{color:#B00020;font-weight:700}</style>
+</head>
+<body>
+<h2>Realtime security test</h2>
+<p>Use two <b>customer</b> test accounts. Account A needs one order still <b>Waiting for shop</b>. This test <b>cancels</b> that order.</p>
+<label>A email<input id="ea" type="email"></label><label>A password<input id="pa" type="password"></label>
+<label>B email<input id="eb" type="email"></label><label>B password<input id="pb" type="password"></label>
+<button id="go">Run test</button>
+<ul id="out"></ul>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL_ = 'https://pthdbdfdoiimxlkogflw.supabase.co', KEY = 'sb_publishable_yEro5fiF5Ps8ymkPmns3YQ_vOCtRkAp';
+const $ = id => document.getElementById(id);
+const note = (text, ok) => { const li = document.createElement('li'); if (ok !== undefined) { li.className = ok ? 'PASS' : 'FAIL'; text = (ok ? 'PASS: ' : 'FAIL: ') + text; } li.textContent = text; $('out').append(li); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// Sessions stay in memory only, so this page does not disturb the app's sign-in
+const client = name => window.supabase.createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'rt-' + name } });
+
+async function signIn(name, email, password) {
+  const db = client(name);
+  const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new Error(`Account ${name}: ${error.message}`);
+  await db.realtime.setAuth();
+  return { db, id: data.user.id };
+}
+async function call(db, fn, args) { const { data, error } = await db.rpc(fn, args); if (error) throw new Error(error.message); return data; }
+
+function listen(db, topic, isPrivate) {
+  const spy = { got: [], state: 'none' };
+  return new Promise(done => {
+    const end = () => done(spy);
+    spy.channel = db.channel(topic, { config: { private: isPrivate } })
+      .on('broadcast', { event: '*' }, m => spy.got.push(m.payload))
+      .subscribe(state => { spy.state = state; if (state !== 'CLOSED') end(); });
+    setTimeout(end, 12000);
+  });
+}
+
+$('go').onclick = async () => {
+  $('go').disabled = true; $('out').replaceChildren();
+  const clients = [];
+  try {
+    const a = await signIn('A', $('ea').value, $('pa').value), b = await signIn('B', $('eb').value, $('pb').value);
+    const anon = client('public'), faker = client('faker');
+    clients.push(a.db, b.db, anon, faker);
+    if (a.id === b.id) throw new Error('Use two different accounts');
+    const order = (await call(a.db, 'order_list', { p_kind: 'customer' })).find(o => o.status === 'new');
+    if (!order) throw new Error('Account A needs an order that is Waiting for shop');
+    const theirs = await call(b.db, 'order_list', { p_kind: 'customer' });
+    note('B cannot load A\'s order', !theirs.some(o => o.id === order.id));
+
+    const topic = 'orders:' + a.id;
+    const own = await listen(a.db, topic, true);
+    note('A can listen to own channel', own.state === 'SUBSCRIBED');
+    const bOwn = await listen(b.db, 'orders:' + b.id, true);
+    note('B can listen to own channel', bOwn.state === 'SUBSCRIBED');
+    const spy = await listen(b.db, topic, true);
+    note('B is refused on A\'s channel (' + spy.state + ')', spy.state !== 'SUBSCRIBED');
+    const open = await listen(anon, topic, false);
+    note('A stranger can try a public channel: ' + open.state);
+
+    // B tries to send a fake signal to A
+    await b.db.removeChannel(spy.channel);
+    const fake = b.db.channel(topic, { config: { private: true } });
+    try { if (fake.httpSend) await fake.httpSend('order_changed', { fake: true }); else await fake.send({ type: 'broadcast', event: 'order_changed', payload: { fake: true } }); }
+    catch (e) { /* refused is fine */ }
+    await wait(4000);
+    note('B cannot send A a fake signal', own.got.length === 0);
+
+    // A real change: A cancels the order
+    await call(a.db, 'set_status', { p_order: order.id, p_status: 'cancelled' });
+    await wait(5000);
+    note(`A received one signal (got ${own.got.length})`, own.got.length === 1);
+    const keys = own.got.flatMap(p => Object.keys(p || {}));
+    note('Signal holds only the order number (' + keys.join(', ') + ')', keys.includes('order_id') && keys.every(k => k === 'order_id' || k === 'id'));
+    note('B received nothing', spy.got.length === 0 && bOwn.got.length === 0);
+    note('Public listener received nothing', open.got.length === 0);
+    note('Finished. Screenshot this whole list.');
+  } catch (e) { note(e.message, false); }
+  for (const db of clients) { await db.removeAllChannels(); await db.auth.signOut({ scope: 'local' }); }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>

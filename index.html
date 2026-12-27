@@ -193,7 +193,8 @@ function orderCard(o, ...actions) {
 function go(name, sub) { app = name; tab = sub || ''; shop = null; location.hash = name; render(); }
 
 async function render() {
-  clearInterval(timer); const t = ++turn; seen = null;
+  clearInterval(timer); const t = ++turn; seen = null; refreshOrders = null;
+  if (app !== 'customer' || tab !== 'My orders') stopWatching();
   main.replaceChildren('Loading...');
   try {
     cfg = await rpc('config');
@@ -220,7 +221,7 @@ async function render() {
   } catch (e) { console.error(e); if (t === turn) main.replaceChildren('Something went wrong. Check your internet and tap again.'); }
 }
 const show = (t, ...kids) => { if (t === turn) main.replaceChildren(...kids.flat(Infinity).filter(Boolean)); };
-async function signOut() { await db.auth.signOut(); cart = {}; cartShop = null; saveCart(); area = ''; store.set('elpis_area', ''); shopId = null; go(app === 'customer' ? 'customer' : ''); }
+async function signOut() { stopWatching(); known = { user: null, status: {} }; await db.auth.signOut(); cart = {}; cartShop = null; saveCart(); area = ''; store.set('elpis_area', ''); shopId = null; go(app === 'customer' ? 'customer' : ''); }
 
 function profileForm(me) {
   const [nl, name] = field('Full name', { value: me?.full_name || '' });
@@ -415,20 +416,95 @@ function tracker(status) {
     h('div', { className: 'step' + (i <= steps.indexOf(status) ? ' done' : '') }, h('i'), STATUS[x])));
 }
 
+// ---------- Live order updates ----------
+// The database sends only an order number on the customer's private channel.
+// The app then reloads orders through order_list, which checks who is asking.
+// The 10-second refresh always runs as a fallback.
+let watch = null, refreshOrders = null, closing = Promise.resolve(), known = { user: null, status: {} };
+
+function stopWatching() {
+  if (!watch) return;
+  const old = watch; watch = null;
+  if (old.channel) closing = db.removeChannel(old.channel).catch(e => console.error(e));
+}
+
+async function watchOrders(userId) {
+  if (watch?.userId === userId && !watch.dead) return; // one channel only
+  stopWatching();
+  const w = watch = { userId, connected: false, dead: false };
+  try {
+    await closing;
+    await db.realtime.setAuth();
+    if (watch !== w) return;
+    w.channel = db.channel('orders:' + userId, { config: { private: true } })
+      .on('broadcast', { event: 'order_changed' }, () => { if (watch === w) refreshOrders?.(); })
+      .subscribe(state => {
+        if (watch !== w) return;
+        w.connected = state === 'SUBSCRIBED';
+        w.dead = state === 'CLOSED';
+        refreshOrders?.(); // catch up on anything missed, and update the label
+      });
+  } catch (e) { console.error(e); w.dead = true; }
+}
+
+// Returned to the app, or internet came back
+function wake() {
+  if (!refreshOrders || document.visibilityState === 'hidden') return;
+  watchOrders(known.user);
+  refreshOrders();
+}
+
+async function quiet(name, args) {
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+const within = (ms, promise) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('Timed out')), ms))]);
+
+function ordersPage(t, userId) {
+  if (known.user !== userId) known = { user: userId, status: {} };
+  const label = muted('Connecting...'), box = h('div', null, 'Loading...');
+  let busy = false, again = false, shown;
+  const draw = (orders, complaints) => orders.map(o => orderCard(o,
+    o.status !== 'cancelled' && tracker(o.status),
+    o.rider_name && o.rider_accepted && h('div', null, `Rider: ${o.rider_name} · `, tel(o.rider_phone)),
+    complaints.filter(c => c.order_id === o.id).map(c => muted(`Complaint: ${c.message}${c.reply ? ' · Reply: ' + c.reply : ' (waiting)'}`)),
+    o.status === 'new' && act('Cancel order', 'set_status', { p_order: o.id, p_status: 'cancelled' }, 'alt'),
+    btn('Report a problem', async () => { const m = prompt('What happened?'); if (m) { await rpc('send_complaint', { p_order: o.id, p_message: m }); render(); } }, 'alt')));
+  const run = async () => {
+    if (t !== turn) return;
+    if (busy) { again = true; return; } // a signal during a load is not lost
+    busy = true;
+    do {
+      again = false;
+      try {
+        const [orders, complaints] = await within(15000, Promise.all([quiet('order_list', { p_kind: 'customer' }), quiet('my_complaints')]));
+        if (t !== turn) break;
+        for (const o of orders) { // one notice per real status change
+          if (known.status[o.id] && known.status[o.id] !== o.status) say(`Order #${o.id}: ${STATUS[o.status]}`);
+          known.status[o.id] = o.status;
+        }
+        const next = JSON.stringify([orders, complaints]);
+        if (next !== shown) { // redraw only when something changed
+          shown = next;
+          box.replaceChildren(...draw(orders, complaints));
+          if (!orders.length) box.append('Nothing here yet.');
+        }
+        label.textContent = watch?.connected ? '● Live updates' : 'Checking every 10 seconds';
+      } catch (e) { console.error(e); if (t === turn) label.textContent = 'No connection. Retrying...'; }
+    } while (again && t === turn);
+    busy = false;
+  };
+  refreshOrders = run;
+  timer = setInterval(() => { watchOrders(userId); run(); }, 10000);
+  show(t, h('h2', null, 'My orders'), label, box);
+  watchOrders(userId); run();
+}
+
 async function customer(t, me) {
   if (tab === 'Restaurants') return shop ? menuPage(t) : home(t, me);
   if (tab === 'Cart') return checkout(t, me);
-  if (tab === 'My orders') {
-    return show(t, h('h2', null, 'My orders'), live(async () => {
-      const [orders, complaints] = [await rpc('order_list', { p_kind: 'customer' }), await rpc('my_complaints')];
-      return orders.map(o => orderCard(o,
-        o.status !== 'cancelled' && tracker(o.status),
-        o.rider_name && o.rider_accepted && h('div', null, `Rider: ${o.rider_name} · `, tel(o.rider_phone)),
-        complaints.filter(c => c.order_id === o.id).map(c => muted(`Complaint: ${c.message}${c.reply ? ' · Reply: ' + c.reply : ' (waiting)'}`)),
-        o.status === 'new' && act('Cancel order', 'set_status', { p_order: o.id, p_status: 'cancelled' }, 'alt'),
-        btn('Report a problem', async () => { const m = prompt('What happened?'); if (m) { await rpc('send_complaint', { p_order: o.id, p_message: m }); render(); } }, 'alt')));
-    }));
-  }
+  if (tab === 'My orders') return ordersPage(t, me.id);
   const form = profileForm(me);
   show(t, card(h('h2', null, 'My account'), form.nodes, btn('Save', async () => { await form.save(); say('Saved'); }, 'wide'), btn('Sign out', signOut, 'alt wide')),
     card(h('b', null, 'Work with ELPISfood'), h('br'), btn('For merchants', () => go('merchant'), 'alt'), btn('For riders', () => go('rider'), 'alt'), me.is_admin && btn('Admin', () => go('admin'), 'alt')));
@@ -564,6 +640,8 @@ if (window.supabase) {
   const saved = store.get('elpis_cart');
   if (saved?.shop && saved.items) { cart = saved.items; cartShop = saved.shop; }
   area = store.get('elpis_area') || '';
+  addEventListener('online', wake);
+  document.addEventListener('visibilitychange', wake);
   addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== app) go(APPS[n] ? n : 'customer'); });
   render();
 } else {
