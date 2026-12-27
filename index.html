@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elpisfood</title>
+<title>ELPISfood</title>
+<meta name="theme-color" content="#0F5C45">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#F6F7F4;color:#17201C;font:16px/1.4 system-ui,sans-serif}
@@ -27,6 +29,66 @@ input[type=checkbox]{width:auto;min-height:0;margin-right:8px}
 .photo{width:100%;height:160px;object-fit:cover;border-radius:12px}
 a{color:#0F5C45}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#17201C;color:#fff;padding:12px;border-radius:12px;display:none}
+/* Customer app only: everything below is scoped to body.cust */
+body.cust{background:#FBFAF6;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.cust header{background:#0F5C45;padding:14px 16px 16px;border-radius:0 0 24px 24px}
+.cust header svg{width:40px;height:40px;border:0}
+.cust header div{font-size:22px;letter-spacing:-.02em}
+.cust header button{background:#F2B21B;border:0;color:#17201C;margin:0}
+.cust main{padding:16px 16px 170px}
+.cust h2{font-size:22px;letter-spacing:-.02em;margin:4px 0 12px}
+.cust h3{font-size:17px;margin:22px 0 10px}
+.cust button,.cust input,.cust select,.cust textarea{border-radius:14px}
+.cust input,.cust select,.cust textarea{border-color:#C9D1CC}
+.cust .card{border:0;border-radius:20px;box-shadow:0 2px 12px rgba(15,92,69,.08)}
+.cust nav{position:fixed;top:auto;bottom:0;left:0;right:0;flex-wrap:nowrap;z-index:5;border-top:1px solid #E6E9E4;border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.cust nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;margin:0;font-size:12px;border:0;position:relative}
+.cust nav button.on{border:0;background:#E8F1ED;border-radius:14px}
+.cust nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;padding:0 4px;border-radius:9px;background:#F2B21B;color:#17201C;font-size:11px;line-height:18px}
+.badge:empty{display:none}
+.cust #msg{bottom:150px;z-index:6}
+.where{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.where select{flex:1;margin:0;font-weight:700}
+.cust .search{margin:12px 0 0;min-height:50px;box-shadow:0 2px 12px rgba(15,92,69,.08);border:0}
+.chips,.rail{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px}
+.chips{margin-top:8px}
+.cust .chips button{flex:none;background:#fff;color:#17201C;box-shadow:0 1px 6px rgba(15,92,69,.1);font-size:14px}
+.cust .chips button.on{background:#F2B21B}
+.cust .promo{display:block;flex:none;width:82%;text-align:left;margin:0;padding:18px;background:linear-gradient(120deg,#F2B21B,#FFD45C);color:#17201C;border-radius:20px}
+.promo b{display:block;font-size:20px;font-weight:800}
+.cust .shop{display:block;width:100%;text-align:left;background:#fff;color:#17201C;padding:0;margin:0 0 14px;overflow:hidden;border-radius:20px;box-shadow:0 2px 12px rgba(15,92,69,.08);font-weight:400}
+.shop .cover{height:130px}
+.shop .info{padding:12px 14px}
+.shop b{font-size:17px}
+.shop.closed{opacity:.55}
+.cover{display:flex;align-items:center;justify-content:center;width:100%;background:#E8F1ED;object-fit:cover}
+.cover svg{width:56px;height:56px;opacity:.8}
+.tag{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#FFF0C7;font-size:12px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cust .meal{display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden}
+.meal .cover{height:110px}
+.meal .info{display:flex;flex-direction:column;flex:1;gap:2px;padding:10px}
+.meal button{margin:auto 0 0}
+.cust .item{display:flex;gap:12px;align-items:center}
+.item .cover{width:92px;height:92px;flex:none;border-radius:16px}
+.item .grow{flex:1;min-width:0}
+.stepper{display:inline-flex;align-items:center;gap:10px}
+.cust .stepper button{width:44px;margin:0;padding:0}
+.bar{position:fixed;left:16px;right:16px;bottom:76px;max-width:528px;margin:auto;z-index:4}
+.cust .bar button{width:100%;min-height:52px;margin:0;box-shadow:0 6px 18px rgba(15,92,69,.35)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.row.total{font-weight:800;font-size:19px;border-top:1px solid #E6E9E4;margin-top:6px;padding-top:8px}
+.cust .wide{width:100%;margin:8px 0 0;min-height:50px}
+.steps{display:flex;margin:10px 0}
+.step{flex:1;text-align:center;font-size:11px;line-height:1.25;color:#6B7770}
+.step i{display:block;height:6px;margin:0 2px 5px;border-radius:3px;background:#E1E6E2}
+.step.done{color:#17201C;font-weight:700}
+.step.done i{background:#F2B21B}
+.seg{display:flex;gap:4px;background:#E8F1ED;border-radius:16px;padding:4px;margin-bottom:12px}
+.cust .seg button{flex:1;margin:0;background:none;color:#0F5C45}
+.cust .seg button.on{background:#fff;box-shadow:0 1px 6px rgba(15,92,69,.15)}
+.links{text-align:center;margin-top:28px}
 </style>
 </head>
 <body>
@@ -43,10 +105,16 @@ const LOGO = {
   merchant: `<rect x="10" y="10" width="380" height="380" rx="90" fill="${Y}"/><path d="M200 55C128 55 80 108 80 170c0 80 120 180 120 180s120-100 120-180c0-62-48-115-120-115z" fill="${G}"/><path fill="#fff" d="M145 110h12v45h10v-45h12v45h10v-45h12v40c0 30-13 35-20 38v62a8 8 0 0 1-16 0v-62c-7-3-20-8-20-38zM250 108c-25 10-30 52-22 84h12v58a9 9 0 0 0 18 0V115c0-7-4-9-8-7z"/>`,
   rider: `<circle cx="200" cy="200" r="190" fill="${G}"/><path fill="#fff" d="M165 105h125v40h-75v35h60v40h-60v35h75v40H165z"/><g fill="${Y}"><rect x="80" y="145" width="65" height="18" rx="9"/><rect x="55" y="191" width="90" height="18" rx="9"/><rect x="90" y="237" width="55" height="18" rx="9"/></g>`
 };
-const APPS = { customer: ['Elpisfood', 'Order food'], merchant: ['Merchants', 'Run your shop'], rider: ['Riders', 'Deliver and earn'], admin: ['Admin', 'Control center'] };
+const APPS = { customer: ['ELPISfood', 'Order food'], merchant: ['Merchants', 'Run your shop'], rider: ['Riders', 'Deliver and earn'], admin: ['Admin', 'Control center'] };
 const CATS = ['Fastfood', 'Food and drinks', 'Other local shops'];
 const STATUS = { new: 'Waiting for shop', accepted: 'Preparing', ready: 'Ready for pickup', picked_up: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled' };
 let db, cfg, app = '', tab = '', shop = null, cart = {}, shopId = null, cartShop = null, timer, turn = 0, seen = null, audio;
+let area = '', category = '', registering = false;
+// Cart and chosen barangay are remembered on this phone only
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+};
 
 function h(tag, props, ...kids) {
   const el = Object.assign(document.createElement(tag), props || {});
@@ -131,9 +199,10 @@ async function render() {
     cfg = await rpc('config');
     const user = (await db.auth.getSession()).data.session?.user;
     if (t !== turn) return;
-    const me = cfg.me;
-    head.replaceChildren(logo(app), h('div', null, app === 'customer' || !app ? 'Elpisfood' : 'Elpisfood ' + APPS[app][0]),
-      app ? btn('Apps', () => go(''), '') : '');
+    const me = cfg.me, cust = app === 'customer';
+    document.body.classList.toggle('cust', cust);
+    head.replaceChildren(logo(app), h('div', null, cust || !app ? 'ELPISfood' : 'Elpisfood ' + APPS[app][0]),
+      cust ? (!user ? btn('Sign in', () => { registering = false; tab = 'Account'; render(); }) : '') : app ? btn('Apps', () => go(''), '') : '');
     nav.replaceChildren();
     if (!app) return main.replaceChildren(...Object.keys(APPS).filter(k => k !== 'admin' || me?.is_admin).map(k =>
       h('button', { className: 'tile', onclick: () => go(k) }, logo(k), h('div', null, h('b', null, APPS[k][0]), muted(APPS[k][1])))),
@@ -142,7 +211,7 @@ async function render() {
       rider: ['Deliveries', 'Earnings'], admin: ['Overview', 'Approvals', 'Users', 'Orders', 'Fees', 'Complaints', 'Archive'] }[app];
     if (!tabs.includes(tab)) tab = tabs[0];
     nav.replaceChildren(...tabs.map(n => h('button', { className: n === tab ? 'on' : '', onclick: () => { tab = n; if (n === 'Restaurants') shop = null; render(); } },
-      n === 'Cart' ? `Cart (${Object.values(cart).reduce((a, b) => a + b, 0)})` : n)));
+      cust ? [icon(n), { Restaurants: 'Home', 'My orders': 'Orders' }[n] || n, n === 'Cart' && h('span', { className: 'badge' }, cartCount() || '')] : n)));
     const open = app === 'customer' && (tab === 'Restaurants' || tab === 'Cart');
     if (!open && (!user || user.is_anonymous || !me)) return account(user, me);
     if (me && (me.suspended || me.archived)) return main.replaceChildren('This account is suspended. Contact Elpisfood.', h('br'), btn('Sign out', signOut, 'alt'));
@@ -151,7 +220,7 @@ async function render() {
   } catch (e) { console.error(e); if (t === turn) main.replaceChildren('Something went wrong. Check your internet and tap again.'); }
 }
 const show = (t, ...kids) => { if (t === turn) main.replaceChildren(...kids.flat(Infinity).filter(Boolean)); };
-async function signOut() { await db.auth.signOut(); cart = {}; shopId = null; go(''); }
+async function signOut() { await db.auth.signOut(); cart = {}; cartShop = null; saveCart(); area = ''; store.set('elpis_area', ''); shopId = null; go(app === 'customer' ? 'customer' : ''); }
 
 function profileForm(me) {
   const [nl, name] = field('Full name', { value: me?.full_name || '' });
@@ -159,7 +228,7 @@ function profileForm(me) {
   const [al, brgy] = areas(me?.barangay);
   const [ll, mark] = field('Street or landmark', { value: me?.landmark || '' });
   const agree = h('input', { type: 'checkbox' });
-  const consent = me?.consent_at ? '' : h('label', null, agree, 'I agree that Elpisfood stores my name, contact details, address and orders to deliver food, handle complaints and improve service. I can ask to see or correct them.');
+  const consent = me?.consent_at ? '' : h('label', null, agree, 'I agree that ELPISfood stores my name, contact details, address and orders to deliver food, handle complaints and improve service. I can ask to see or correct them.');
   return { nodes: [nl, pl, al, ll, consent], save: () => rpc('save_profile', { p_name: name.value, p_phone: phone.value, p_barangay: brgy.value, p_landmark: mark.value, p_consent: !!me?.consent_at || agree.checked }),
     check: () => name.value.trim() && phone.value.trim() && (me?.consent_at || agree.checked) };
 }
@@ -173,62 +242,187 @@ function account(user, me) {
   const creds = () => ({ email: email.value.trim(), password: pass.value });
   const [el2, email2] = field('Email', { type: 'email' });
   const [pl2, pass2] = field('New password', { type: 'password' });
-  main.replaceChildren(card(h('h2', null, 'Sign in'), el, pl, btn('Sign in', async () => { await q(db.auth.signInWithPassword(creds())); render(); })),
-    card(h('h2', null, 'Register'), el2, pl2, form.nodes, btn('Create account', async () => {
-      if (!form.check()) return say('Fill in your name, number and tick the box.');
-      await q(db.auth.signUp({ email: email2.value.trim(), password: pass2.value }));
-      await form.save(); render();
-    })));
+  const signIn = card(h('h2', null, 'Sign in'), el, pl, btn('Sign in', async () => { await q(db.auth.signInWithPassword(creds())); render(); }, 'wide'));
+  const register = card(h('h2', null, 'Register'), el2, pl2, form.nodes, btn('Create account', async () => {
+    if (!form.check()) return say('Fill in your name, number and tick the box.');
+    await q(db.auth.signUp({ email: email2.value.trim(), password: pass2.value }));
+    await form.save(); render();
+  }, 'wide'));
+  if (app !== 'customer') return main.replaceChildren(signIn, register);
+  const tabs = ['Sign in', 'Register'].map((label, i) => h('button', { type: 'button', onclick: () => pick(!!i) }, label));
+  const pick = reg => {
+    registering = reg;
+    tabs.forEach((b, i) => b.className = !!i === reg ? 'on' : '');
+    signIn.hidden = reg; register.hidden = !reg;
+  };
+  pick(registering);
+  main.replaceChildren(h('div', { className: 'seg' }, tabs), signIn, register);
+}
+
+// ---------- Customer app ----------
+const ICONS = {
+  Restaurants: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+  Cart: '<path d="M3 4h2l2.5 11h10l2.5-8H6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+  'My orders': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+  Account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'
+};
+const icon = name => { const s = h('span'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; };
+const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const saveCart = () => store.set('elpis_cart', { shop: cartShop, items: cart });
+const picture = (url, alt) => url ? h('img', { className: 'cover', src: url, alt, loading: 'lazy' }) : h('div', { className: 'cover' }, logo('customer'));
+const row = (label, value, cls) => h('div', { className: 'row ' + (cls || '') }, h('span', null, label), h('span', null, value));
+const openShop = s => { shop = s; tab = 'Restaurants'; render(); scrollTo(0, 0); };
+
+// Change a quantity. A cart only ever holds one shop's items (max 20 of each).
+function changeQty(s, item, delta) {
+  if (cartShop?.id !== s.id) {
+    if (delta < 0) return 0;
+    if (cartCount() && !confirm(`Your cart has items from ${cartShop?.name || 'another shop'}. Start a new cart?`)) return 0;
+    cart = {}; cartShop = s;
+  }
+  const n = Math.min(20, Math.max(0, (cart[item.id] || 0) + delta));
+  if (n) cart[item.id] = n; else delete cart[item.id];
+  saveCart();
+  const badge = nav.querySelector('.badge');
+  if (badge) badge.textContent = cartCount() || '';
+  return n;
+}
+
+function stepper(s, item, changed) {
+  const qty = () => cartShop?.id === s.id ? cart[item.id] || 0 : 0;
+  const n = h('b', null, String(qty()));
+  const step = (label, delta, cls) => h('button', { type: 'button', className: cls, ariaLabel: `${delta > 0 ? 'Add' : 'Remove'} ${item.name}`,
+    onclick: () => { changeQty(s, item, delta); n.textContent = qty(); if (changed) changed(); } }, label);
+  return h('span', { className: 'stepper' }, step('−', -1, 'alt'), n, step('+', 1, ''));
+}
+
+async function home(t, me) {
+  const shops = await rpc('list_shops');
+  const menus = await Promise.all(shops.map(s => rpc('shop_menu', { p_shop: s.id })));
+  shops.forEach((s, i) => s.menu = menus[i]);
+  shops.sort((a, b) => b.is_open - a.is_open);
+  const chosen = area || me?.barangay || '';
+  const where = h('select', { onchange: e => { area = e.target.value; store.set('elpis_area', area); } },
+    h('option', { value: '' }, 'Choose your barangay'), cfg.barangays.map(b => h('option', { value: b.name }, b.name)));
+  where.value = chosen;
+  const search = h('input', { type: 'search', className: 'search', placeholder: 'Search food or restaurants', ariaLabel: 'Search food or restaurants' });
+  const results = h('div');
+  const chips = h('div', { className: 'chips' });
+  const drawChips = () => chips.replaceChildren(...['', ...CATS].map(c =>
+    h('button', { type: 'button', className: c === category ? 'on' : '', onclick: () => { category = c; drawChips(); draw(); } }, c || 'All')));
+  const shopCard = s => h('button', { type: 'button', className: 'shop' + (s.is_open ? '' : ' closed'), onclick: () => openShop(s) },
+    picture(s.menu.find(i => i.photo_url)?.photo_url, ''),
+    h('div', { className: 'info' }, h('b', null, s.name), muted([s.category, s.barangay].filter(Boolean).join(' · ')),
+      s.description && muted(s.description),
+      s.free_delivery && h('span', { className: 'tag' }, 'FREE DELIVERY'), !s.is_open && h('span', { className: 'tag' }, 'Closed now')));
+  const meal = ({ s, i }) => {
+    const add = h('button', { type: 'button', onclick: () => { if (changeQty(s, i, 1)) say(`${i.name} added to cart`); } }, 'Add');
+    return h('div', { className: 'card meal' }, picture(i.photo_url, i.name),
+      h('div', { className: 'info' }, h('b', null, i.name), muted(s.name), h('b', null, peso(i.price)), add));
+  };
+  let all = false;
+  function draw() {
+    const word = search.value.trim().toLowerCase();
+    const has = text => String(text || '').toLowerCase().includes(word);
+    const inCategory = shops.filter(s => !category || s.category === category);
+    const found = inCategory.filter(s => !word || has(s.name) || has(s.description) || s.menu.some(i => has(i.name)));
+    const meals = inCategory.filter(s => s.is_open).flatMap(s => s.menu.filter(i => !word || has(i.name) || has(s.name)).map(i => ({ s, i })))
+      .sort((a, b) => !!b.i.photo_url - !!a.i.photo_url);
+    const promos = word ? [] : found.filter(s => s.free_delivery && s.is_open);
+    const list = word || all ? found : found.slice(0, 4);
+    results.replaceChildren(...[
+      promos.length && h('div', null, h('h3', null, 'Promotions'), h('div', { className: 'rail' }, promos.map(s =>
+        h('button', { type: 'button', className: 'promo', onclick: () => openShop(s) }, h('b', null, 'Free delivery'), 'Order from ' + s.name)))),
+      h('h3', null, word ? 'Restaurants' : 'Featured restaurants'),
+      list.length ? list.map(shopCard) : card(shops.length ? 'No restaurants match.' : 'No restaurants yet.'),
+      found.length > list.length && h('button', { type: 'button', className: 'alt wide', onclick: () => { all = true; draw(); } }, `See all ${found.length} restaurants`),
+      meals.length && [h('h3', null, word ? 'Meals' : 'Meals to try'), h('div', { className: 'grid' }, meals.slice(0, word ? 20 : 8).map(meal))]
+    ].flat(Infinity).filter(Boolean));
+  }
+  search.oninput = draw;
+  drawChips(); draw();
+  const link = (label, name) => h('button', { type: 'button', className: 'alt', onclick: () => go(name) }, label);
+  show(t, h('label', { className: 'where' }, 'Deliver to', where), search, chips, results,
+    h('div', { className: 'links' }, muted('Work with ELPISfood'), link('For merchants', 'merchant'), link('For riders', 'rider'), me?.is_admin && link('Admin', 'admin')));
+}
+
+async function menuPage(t) {
+  const s = shop;
+  const menu = await rpc('shop_menu', { p_shop: s.id });
+  const bar = h('div', { className: 'bar' });
+  const update = () => {
+    const mine = cartShop?.id === s.id;
+    const sum = mine ? menu.reduce((a, i) => a + (cart[i.id] || 0) * i.price, 0) : 0;
+    bar.replaceChildren(...(mine && cartCount() ? [h('button', { type: 'button', onclick: () => { tab = 'Cart'; render(); } }, `View cart · ${cartCount()} · ${peso(sum)}`)] : []));
+  };
+  update();
+  show(t, h('button', { type: 'button', className: 'alt', onclick: () => { shop = null; render(); } }, '← Back'),
+    h('h2', null, s.name), muted([s.category, s.barangay, s.free_delivery && 'Free delivery', !s.is_open && 'Closed now'].filter(Boolean).join(' · ')),
+    h('br'), menu.length ? menu.map(i => h('div', { className: 'card item' }, picture(i.photo_url, i.name),
+      h('div', { className: 'grow' }, h('b', null, i.name), muted(peso(i.price)), s.is_open && stepper(s, i, update)))) : card('No items yet.'), bar);
+}
+
+async function checkout(t, me) {
+  const browse = () => { tab = 'Restaurants'; shop = null; render(); };
+  const empty = () => show(t, card(h('h2', null, 'Your cart is empty'), muted('Add something tasty first.'), btn('See restaurants', browse, 'wide')));
+  if (!cartShop || !cartCount()) return empty();
+  // Get the shop again in case it closed or its promo changed
+  const s = (await rpc('list_shops')).find(x => x.id === cartShop.id);
+  const menu = s ? await rpc('shop_menu', { p_shop: s.id }) : [];
+  if (t !== turn) return;
+  for (const id of Object.keys(cart)) if (!menu.some(i => String(i.id) === id)) delete cart[id];
+  cartShop = s || null; saveCart();
+  nav.querySelector('.badge').textContent = cartCount() || '';
+  if (!s || !cartCount()) return empty();
+  if (!me) {
+    const user = (await db.auth.getSession()).data.session?.user;
+    if (t !== turn) return;
+    account(user, me);
+    return main.prepend(card(h('b', null, `${cartCount()} item(s) from ${s.name} are waiting`), muted('Sign in or register to check out.')));
+  }
+  const items = () => menu.filter(i => cart[i.id]);
+  const c = cfg.settings;
+  const [al, brgy] = areas(area || me.barangay);
+  const [ll, mark] = field('Street or landmark', { value: brgy.value === me.barangay ? me.landmark : '' });
+  const [vl, vehicle] = select('Rider vehicle', ['tricycle', 'habal-habal']);
+  const [nl, notes] = field('Notes to the shop (optional)', { rows: 2 });
+  const lines = h('div'), total = h('div');
+  const update = () => {
+    if (!cartCount()) return render();
+    const sum = items().reduce((a, i) => a + cart[i.id] * i.price, 0), qty = items().reduce((a, i) => a + cart[i.id], 0);
+    const b = cfg.barangays.find(x => x.name === brgy.value);
+    const fee = s.free_delivery || !b ? 0 : Number(c.base_fee) + c.per_km * Math.max(0, b.km - 1) + (vehicle.value === 'tricycle' ? Number(c.tricycle_extra) : 0) + c.per_item * qty;
+    lines.replaceChildren(...items().map(i => h('div', { className: 'item' }, picture(i.photo_url, ''),
+      h('div', { className: 'grow' }, h('b', null, i.name), muted(peso(cart[i.id] * i.price)), stepper(s, i, update)))));
+    total.replaceChildren(row('Food', peso(sum)), row('Delivery', s.free_delivery ? 'FREE' : b ? peso(fee) : 'Choose barangay'),
+      b ? row('Total', peso(sum + fee), 'total') : muted('Choose your barangay to see the total.'));
+  };
+  brgy.onchange = () => { area = brgy.value; store.set('elpis_area', area); update(); };
+  vehicle.onchange = update; update();
+  show(t, h('h2', null, 'Checkout: ' + s.name), card(lines),
+    card(h('b', null, 'Delivery details'), muted(`${me.full_name} · ${me.phone}`), al, ll, vl, nl),
+    card(total, muted('Payment: cash on delivery'),
+      btn('Place order', async () => {
+        await rpc('place_order', { p_shop: s.id, p_barangay: brgy.value, p_landmark: mark.value, p_vehicle: vehicle.value, p_notes: notes.value,
+          p_items: items().map(i => ({ id: i.id, qty: cart[i.id] })) });
+        cart = {}; cartShop = null; saveCart(); shop = null; tab = 'My orders'; render(); say('Order sent!');
+      }, 'wide')));
+}
+
+function tracker(status) {
+  const steps = ['new', 'accepted', 'ready', 'picked_up', 'delivered'];
+  return h('div', { className: 'steps' }, steps.map((x, i) =>
+    h('div', { className: 'step' + (i <= steps.indexOf(status) ? ' done' : '') }, h('i'), STATUS[x])));
 }
 
 async function customer(t, me) {
-  if (tab === 'Restaurants' && !shop) {
-    const shops = await rpc('list_shops');
-    return show(t, shops.length ? shops.map(s => card(h('b', null, s.name), muted([s.category, s.barangay, s.free_delivery && 'FREE DELIVERY'].filter(Boolean).join(' · ')),
-      s.description && line(s.description),
-      s.is_open ? btn('See menu', () => { if (cart.shop !== s.id) cart = {}; Object.defineProperty(cart, 'shop', { value: s.id, configurable: true, writable: true }); shop = cartShop = s; render(); }) : muted('Closed now'))) : 'No restaurants yet.');
-  }
-  if (tab === 'Restaurants') {
-    const menu = await rpc('shop_menu', { p_shop: shop.id });
-    const count = () => nav.children[1].textContent = `Cart (${Object.values(cart).reduce((a, b) => a + b, 0)})`;
-    return show(t, h('h2', null, shop.name), menu.map(i => {
-      const n = h('b', null, ` ${cart[i.id] || 0} `);
-      const add = d => () => { cart[i.id] = Math.min(20, Math.max(0, (cart[i.id] || 0) + d)); if (!cart[i.id]) delete cart[i.id]; n.textContent = ` ${cart[i.id] || 0} `; count(); };
-      return card(i.photo_url && h('img', { className: 'photo', src: i.photo_url, alt: i.name }), h('b', null, i.name), muted(peso(i.price)), btn('−', add(-1), 'alt'), n, btn('+', add(1)));
-    }), btn('Go to cart', () => { tab = 'Cart'; render(); }));
-  }
-  if (tab === 'Cart') {
-    shop = shop || cartShop;
-    if (!shop || !Object.keys(cart).length) return show(t, 'Your cart is empty.', h('br'), btn('See restaurants', () => { tab = 'Restaurants'; shop = null; render(); }));
-    if (!me) return account((await db.auth.getSession()).data.session?.user, me);
-    const items = (await rpc('shop_menu', { p_shop: shop.id })).filter(i => cart[i.id]);
-    const s = cfg.settings;
-    const [al, brgy] = areas(me.barangay);
-    const [ll, mark] = field('Street or landmark', { value: me.landmark });
-    const [vl, vehicle] = select('Rider vehicle', ['tricycle', 'habal-habal']);
-    const [nl, notes] = field('Notes to the shop (optional)', { rows: 2 });
-    const total = h('b');
-    const update = () => {
-      const sum = items.reduce((a, i) => a + cart[i.id] * i.price, 0), qty = items.reduce((a, i) => a + cart[i.id], 0);
-      const b = cfg.barangays.find(x => x.name === brgy.value);
-      const fee = shop.free_delivery || !b ? 0 : Number(s.base_fee) + s.per_km * Math.max(0, b.km - 1) + (vehicle.value === 'tricycle' ? Number(s.tricycle_extra) : 0) + s.per_item * qty;
-      total.textContent = b ? `Food ${peso(sum)} + delivery ${peso(fee)} = ${peso(sum + fee)}` : 'Choose your barangay to see the total.';
-    };
-    brgy.onchange = vehicle.onchange = update; update();
-    return show(t, h('h2', null, 'Checkout: ' + shop.name), card(items.map(i => line(`${cart[i.id]} × ${i.name} · ${peso(cart[i.id] * i.price)}`))),
-      card(muted(`${me.full_name} · ${me.phone}`), al, ll, vl, nl, total, muted('Payment: cash on delivery'),
-        btn('Place order', async () => {
-          await rpc('place_order', { p_shop: shop.id, p_barangay: brgy.value, p_landmark: mark.value, p_vehicle: vehicle.value, p_notes: notes.value,
-            p_items: items.map(i => ({ id: i.id, qty: cart[i.id] })) });
-          cart = {}; shop = null; tab = 'My orders'; render(); say('Order sent!');
-        })));
-  }
+  if (tab === 'Restaurants') return shop ? menuPage(t) : home(t, me);
+  if (tab === 'Cart') return checkout(t, me);
   if (tab === 'My orders') {
-    const steps = ['new', 'accepted', 'ready', 'picked_up', 'delivered'];
-    return show(t, live(async () => {
+    return show(t, h('h2', null, 'My orders'), live(async () => {
       const [orders, complaints] = [await rpc('order_list', { p_kind: 'customer' }), await rpc('my_complaints')];
       return orders.map(o => orderCard(o,
-        o.status !== 'cancelled' && muted(steps.map((s, i) => (i <= steps.indexOf(o.status) ? '● ' : '○ ') + STATUS[s]).join('  ')),
+        o.status !== 'cancelled' && tracker(o.status),
         o.rider_name && o.rider_accepted && h('div', null, `Rider: ${o.rider_name} · `, tel(o.rider_phone)),
         complaints.filter(c => c.order_id === o.id).map(c => muted(`Complaint: ${c.message}${c.reply ? ' · Reply: ' + c.reply : ' (waiting)'}`)),
         o.status === 'new' && act('Cancel order', 'set_status', { p_order: o.id, p_status: 'cancelled' }, 'alt'),
@@ -236,7 +430,8 @@ async function customer(t, me) {
     }));
   }
   const form = profileForm(me);
-  show(t, card(h('h2', null, 'My account'), form.nodes, btn('Save', async () => { await form.save(); say('Saved'); }), btn('Sign out', signOut, 'alt')));
+  show(t, card(h('h2', null, 'My account'), form.nodes, btn('Save', async () => { await form.save(); say('Saved'); }, 'wide'), btn('Sign out', signOut, 'alt wide')),
+    card(h('b', null, 'Work with ELPISfood'), h('br'), btn('For merchants', () => go('merchant'), 'alt'), btn('For riders', () => go('rider'), 'alt'), me.is_admin && btn('Admin', () => go('admin'), 'alt')));
 }
 
 async function upload(file) {
@@ -365,8 +560,11 @@ async function admin(t, me) {
 
 if (window.supabase) {
   db = window.supabase.createClient('https://pthdbdfdoiimxlkogflw.supabase.co', 'sb_publishable_yEro5fiF5Ps8ymkPmns3YQ_vOCtRkAp');
-  app = APPS[location.hash.slice(1)] ? location.hash.slice(1) : '';
-  addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== app) go(APPS[n] ? n : ''); });
+  app = APPS[location.hash.slice(1)] ? location.hash.slice(1) : 'customer';
+  const saved = store.get('elpis_cart');
+  if (saved?.shop && saved.items) { cart = saved.items; cartShop = saved.shop; }
+  area = store.get('elpis_area') || '';
+  addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== app) go(APPS[n] ? n : 'customer'); });
   render();
 } else {
   main.textContent = 'Could not load. Check your internet and refresh.';
